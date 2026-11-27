@@ -323,7 +323,10 @@ class CommandManager {
     if (rq->find(id) == rq->end()) {
       throw std::out_of_range(fmt::format("no such queue {}", id));
     }
-    std::shared_ptr<result_q_t>& q = rq->at(id);
+    // Prevent a race with destroy_queue(): keep the queue alive,
+    // so a concurrent queue removal won't destroy it and lead to calling
+    // null pointer after unlocking.
+    std::shared_ptr<result_q_t> q = rq->at(id);
 
     l.unlock();
     // pop all non pending results
