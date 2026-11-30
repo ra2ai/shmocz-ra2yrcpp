@@ -188,24 +188,32 @@ void WebsocketServer::shutdown() {
 }
 
 void WebsocketServer::send_response(connection_hdl h, WSReply* msg) {
+  auto payload = msg->get_payload();
   auto op = static_cast<websocketpp::frame::opcode::value>(msg->get_opcode());
   auto id = server_->get_socket_id(h);
 
-  ws_conns[id].buffer = msg->get_payload();
-
-  ws_conns[id].executor->push(0, [this, op, id](int) {
-    auto& c = ws_conns[id];
-    auto resp = cb_.receive(id, &c.buffer);
-    service_->post(
-        [this, &c, resp, op]() {
-          try {
-            server_->send(c.hdl, resp, op);
-          } catch (...) {
-            eprintf("failed to send");
-          }
-        },
-        true);
-  });
+  // Check if connection is already interrupted and/or closed.
+  auto it = ws_conns.find(id);
+  if (it == ws_conns.end()) {
+    return;
+  }
+  // Here we don't use "SocketEntry::buffer" to store the payload anymore.
+  it->second.executor->push(
+      0, [this, op, id, h, payload = std::move(payload)](int) mutable {
+        auto resp = cb_.receive(id, &payload);
+        // The destruction of executor happens on the I/O thread and joins
+        // the current worker, so don't wait I/O after sending the response
+        // to avoid deadlocks.
+        service_->post(
+            [this, h, resp = std::move(resp), op]() {
+              try {
+                server_->send(h, resp, op);
+              } catch (...) {
+                eprintf("failed to send");
+              }
+            },
+            false);
+      });
 }
 
 void WebsocketServer::start() {
