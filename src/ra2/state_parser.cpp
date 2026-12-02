@@ -895,6 +895,7 @@ void ra2::parse_HouseClass(ra2yrproto::ra2yr::House* dst,
   dst->set_soviet_infiltrated(src->Side1TechInfiltrated);
   dst->set_third_infiltrated(src->Side2TechInfiltrated);
   dst->set_is_human_player(src->IsHumanPlayer);
+  dst->set_allies_mask(src->Allies.data);
 }
 
 void ra2::parse_Factories(
