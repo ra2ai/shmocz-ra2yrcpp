@@ -322,24 +322,16 @@ util::acquire_t<MainData, std::recursive_mutex> MainData::acquire() {
 DEFINE_HOOK(0x7b3d6f, TunnelSendTo, 0x6) {
   auto [mut, M] = MainData::acquire();
 
-  try {
-    auto* C = SaveTrafficData::get();
-    C->write_packet(C->send_buffer(reinterpret_cast<X86Regs*>(R)));
-  } catch (const std::out_of_range& e) {
-    eprintf("ServiceData doesn't exist");
-  }
+  auto* C = SaveTrafficData::get();
+  C->write_packet(C->send_buffer(reinterpret_cast<X86Regs*>(R)));
   return 0U;
 }
 
 DEFINE_HOOK(0x7b3f15, TunnelRecvFrom, 0x6) {
   auto [mut, M] = MainData::acquire();
 
-  try {
-    auto* C = SaveTrafficData::get();
-    C->write_packet(C->recv_buffer(reinterpret_cast<X86Regs*>(R)));
-  } catch (const std::out_of_range& e) {
-    eprintf("ServiceData doesn't exist");
-  }
+  auto* C = SaveTrafficData::get();
+  C->write_packet(C->recv_buffer(reinterpret_cast<X86Regs*>(R)));
   return 0U;
 }
 
@@ -365,19 +357,23 @@ DEFINE_HOOK(0x643c62, UpdateLoadProgress, 0x6) {
   return 0U;
 }
 
+// Called before win, loss, or abort handling,
+// and also when the in-game loop exits.
 DEFINE_HOOK(0x72dfb0, ExitGameLoop, 0x6) {
   (void)R;
   auto [mut, M] = MainData::acquire();
 
   GameCommandData::get()->game_state()->set_stage(
       ra2yrproto::ra2yr::STAGE_EXIT_GAME);
-  // FIXME: Do this later, as tunnel hooks are still reached.
-  M->deinitialize_service_datas();
 
   return 0U;
 }
 
-DEFINE_HOOK(0x55de4f, GameLoopBegin, 0x7) {
+// Runs during one iteration of the in-game loop.
+// After the game logic update and event queue processing.
+// Before the game checks for a win, loss, restart, or abort.
+// The frame number advances only if none of these is pending.
+DEFINE_HOOK(0x55de4f, StateUpdatedInLoop, 0x7) {
   (void)R;
   auto [mut, M] = MainData::acquire();
 
@@ -408,6 +404,15 @@ DEFINE_HOOK(0x55de4f, GameLoopBegin, 0x7) {
 
   return 0U;
 };
+
+DEFINE_HOOK(0x6be14e, PreShutdown, 0x7) {
+  (void)R;
+  auto [mut, M] = MainData::acquire();
+
+  M->deinitialize_service_datas();
+
+  return 0U;
+}
 
 DEFINE_HOOK(0x7cd84d, ExeRun, 0x9) {
   (void)R;
