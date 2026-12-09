@@ -76,7 +76,7 @@ if(RA2YRCPP_BUILD_MAIN_DLL)
   endif()
 
   # Link the Syringe exports directly so the linker retains the hook section.
-  add_library(ra2yrcpp_dll SHARED hooks_yr.cpp yrclient_dll.cpp)
+  add_library(ra2yrcpp_dll SHARED game_exit.cpp hooks_yr.cpp yrclient_dll.cpp)
   target_sources(ra2yrcpp_dll PRIVATE version.rc)
 
   if(MINGW)
