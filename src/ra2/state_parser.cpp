@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <stdexcept>
 #include <vector>
 
@@ -896,6 +897,24 @@ void ra2::parse_HouseClass(ra2yrproto::ra2yr::House* dst,
   dst->set_third_infiltrated(src->Side2TechInfiltrated);
   dst->set_is_human_player(src->IsHumanPlayer);
   dst->set_allies_mask(src->Allies.data);
+
+  // Realtime Scoreboard.
+  {
+    auto* counters = dst->mutable_counters();
+    counters->set_unit_losses(src->TotalKilledUnits);
+    counters->set_building_losses(src->TotalKilledBuildings);
+    counters->mutable_unit_kills_by_house()->Assign(
+        std::begin(src->KilledUnitsOfHouses), std::end(src->KilledUnitsOfHouses));
+    counters->mutable_building_kills_by_house()->Assign(
+        std::begin(src->KilledBuildingsOfHouses),
+        std::end(src->KilledBuildingsOfHouses));
+
+    auto* production = counters->mutable_factory_production();
+    production->set_buildings(src->FactoryProducedBuildingTypes.GetTotal());
+    production->set_units(src->FactoryProducedUnitTypes.GetTotal());
+    production->set_infantry(src->FactoryProducedInfantryTypes.GetTotal());
+    production->set_aircraft(src->FactoryProducedAircraftTypes.GetTotal());
+  }
 }
 
 void ra2::parse_Factories(
