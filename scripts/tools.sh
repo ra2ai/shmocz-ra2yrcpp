@@ -12,9 +12,6 @@ set -e
 : ${NPROC:=$(nproc)}
 : ${TAG_NAME:=""}
 
-REPO_FILES="$(git ls-tree -r --name-only HEAD)"
-CM_FILES="$(echo "$REPO_FILES" | grep 'CMakeLists.txt')"
-CPP_SOURCES="$(echo "$REPO_FILES" | grep -P '\.(cpp|hpp|c|h)$')"
 TC_ID="$(basename "$CMAKE_TOOLCHAIN_FILE" .cmake)"
 BASE_DIR="$BUILDDIR/$TC_ID-$CMAKE_BUILD_TYPE"
 BUILD_DIR="$BASE_DIR/build"
@@ -25,6 +22,7 @@ export CXXFLAGS NPROC CMAKE_TOOLCHAIN_FILE BUILDDIR TAG_NAME CMAKE_BUILD_TYPE CM
 
 function lint() {
     cpplint \
+        --quiet \
         --config=CPPLINT.cfg \
         --recursive \
         src/ tests/
@@ -74,7 +72,7 @@ function cmake-config() {
         echo 'Error: Set RA2YRPROTO_SOURCE_DIR as an environment variable, not in CMAKE_EXTRA_ARGS.' >&2
         exit 1
     fi
-    mkdir -p "$1"
+    mkdir -p "$1" || return 1
     CMAKE_TOOLCHAIN_FILE="$(realpath "$CMAKE_TOOLCHAIN_FILE")" \
         cmake \
         -DCMAKE_INSTALL_PREFIX="$BASE_DIR/pkg" \
@@ -87,15 +85,6 @@ function cmake-config() {
 
 function build-docs() {
     doxygen Doxyfile
-}
-
-function build-cpp() {
-    # TODO: if using custom targets on mingw, the copied libs arent marked as deps!
-    set -e
-    cmake-config "$BUILD_DIR"
-    cmake --build "$BUILD_DIR" --config $CMAKE_BUILD_TYPE --target $CMAKE_TARGET -j $NPROC
-    cmake --build "$BUILD_DIR" --config $CMAKE_BUILD_TYPE --target install/fast
-    set +e
 }
 
 function build-protobuf() {
@@ -121,49 +110,77 @@ function build-protobuf() {
 }
 
 function check-build() {
-    [ ! -f "$1" ] && exit 1
+    local warnings
+    local ignored='Wunknown-pragmas|Wcomment|#pragma\s+warning|\.proto|xbyak\.h'
+    [[ -f $1 ]] || return 1
 
-    e="$(grep -P 'warning' "$1" | grep -Pv '(Wunknown-pragmas|Wcomment|#pragma\s+warning|\.proto|xbyak\.h)')"
-
-    [ -n "$e" ] && {
+    if warnings=$(grep -P "^(?!.*($ignored)).*warning" -- "$1"); then
         echo "build check failed:"
-        echo "$e"
-        exit 1
+        echo "$warnings"
+        return 1
+    else
+        # Only grep status 1 means no warnings; read errors must fail the build.
+        [[ $? == 1 ]]
+    fi
+}
+
+function run-format-check-with-hint() {
+    "$@" || {
+        echo 'For tracked files, run ./scripts/tools.sh docker-format or ./scripts/tools.sh format-project.' >&2
+        echo 'Format untracked files manually or stage them before running either command.' >&2
+        return 1
     }
 }
 
-function check-other() {
-    {
-        git diff $CM_FILES
-        git diff $CPP_SOURCES
-    } >err.log
+function format-files() {
+    local mode=$1 file
+    local -a scope=(--cached) files=() cmake_files=() cpp_files=()
 
-    e="$(cat err.log)"
+    # Check untracked files too, but only rewrite and recheck tracked files.
+    if [[ $mode == check ]]; then
+        scope+=(--others --exclude-standard)
+    fi
+    mapfile -d '' -t files < <(git ls-files -z "${scope[@]}")
+    wait "$!" || return 1  # Propagate Git errors before running any formatter.
 
-    [ -n "$e" ] && {
-        echo "$e"
-        exit 1
-    }
+    for file in "${files[@]}"; do
+        [[ -f $file && ! -L $file ]] || continue
+        case "$file" in
+            3rdparty/*|*.pb.cc|*.pb.h) continue ;;
+            *.cpp|*.hpp|*.c|*.h|*.cc|*.hh|*.cxx|*.hxx) cpp_files+=("./$file") ;;
+            CMakeLists.txt|*/CMakeLists.txt) cmake_files+=("./$file") ;;
+        esac
+    done
+
+    if [[ $mode == write ]]; then
+        if ((${#cmake_files[@]})); then
+            cmake-format -i -c .cmake-format.yml -- "${cmake_files[@]}" || return 1
+        fi
+        if ((${#cpp_files[@]})); then
+            clang-format -i -- "${cpp_files[@]}" || return 1
+        fi
+    fi
+
+    if ((${#cmake_files[@]})); then
+        run-format-check-with-hint cmake-format --check -c .cmake-format.yml -- "${cmake_files[@]}" || return 1
+    fi
+    if ((${#cpp_files[@]})); then
+        run-format-check-with-hint clang-format --dry-run --Werror -- "${cpp_files[@]}" || return 1
+    fi
 }
 
-function cmakefiles-format() {
-    cmake-format -c .cmake-format.yml -i $CM_FILES
-}
-
-function cpp-format() {
-    echo "$CPP_SOURCES" | xargs -n 1 clang-format -i
+function format-project() {
+    format-files write
 }
 
 function cpp-check() {
-    out="cppcheck.log"
-
     # example override: cppcheck="docker run --user $UID:$UID --rm -v "$(pwd)":/mnt -w /mnt shmocz/cppcheck-action cppcheck"
     : ${CPPCHECK:="cppcheck"}
     : ${CPPCHECK_BUILD_DIR:="cppcheck-work"}
 
-    mkdir -p "$CPPCHECK_BUILD_DIR"
+    mkdir -p "$CPPCHECK_BUILD_DIR" || return 1
 
-    $CPPCHECK -q --platform=win32W \
+    $CPPCHECK -q --platform=win32W --error-exitcode=1 \
         --check-level=exhaustive \
         --cppcheck-build-dir="$CPPCHECK_BUILD_DIR" \
         --enable=warning,style,performance,portability,unusedFunction \
@@ -177,57 +194,52 @@ function cpp-check() {
         --suppress=uninitMemberVar:src/ra2/objects.cpp \
         --suppress=shadowVar:src/commands_yr.cpp \
         --suppress=constParameter:src/utility/sync.hpp \
-        src/ tests/ 2>"$out"
+        src/ tests/
+}
 
-    status=$?
-
-    [ $status -ne 0 ] || [ "$(cat "$out" | wc -l)" != 0 ] && { cat "$out" && exit 1; }
+function lint-project() {
+    local CPPCHECK_BUILD_DIR="$BASE_DIR/cppcheck-work"
+    format-files check || return 1
+    lint || return 1  # cpplint
+    cpp-check         # Cppcheck
 }
 
 function run-tests() {
-    tests="$(find tests/ -iname 'test_*.cpp')"
+    tests="$(find tests/ -iname 'test_*.cpp')" || return 1
     for t in $tests; do
-        wineboot -s
+        wineboot -s || return 1
         p="${t/tests/bin}"
         p="${p/.cpp/.exe}"
-        wine "$BASE_DIR"/pkg/$p
+        wine "$BASE_DIR"/pkg/$p || return 1
     done
 }
 
+function build-cpp() (
+    set -o pipefail
+    local build_log="$BASE_DIR/build.log"
+    lint-project || return 1
+
+    mkdir -p "$BASE_DIR" || return 1
+    # TODO: if using custom targets on mingw, the copied libs arent marked as deps!
+    {
+        cmake-config "$BUILD_DIR" &&
+            cmake --build "$BUILD_DIR" --config $CMAKE_BUILD_TYPE --target $CMAKE_TARGET -j $NPROC &&
+            cmake --build "$BUILD_DIR" --config $CMAKE_BUILD_TYPE --target install/fast
+    } 2>&1 | tee "$build_log" || return 1
+
+    check-build "$build_log"
+)
+
 function create-release() {
-    build_log="$BASE_DIR/build.log"
-    export CPPCHECK_BUILD_DIR="$BASE_DIR/cppcheck-work"
+    build-cpp || return 1
 
     if [ ! -z "$TAG_NAME" ]; then
         TAG_NAME="ok-$(git rev-parse --short HEAD)"
         echo "using tag $TAG_NAME"
     fi
 
-    # Check formatting
-    cmakefiles-format
-    cpp-format
-    check-other
-
-    set -e
-    lint
-    set +e
-    cpp-check
-
-    # Build
-    set -o pipefail
-    set -e
-    mkdir -p "$BASE_DIR"
-    build-cpp 2>&1 | tee "$build_log"
-    set +e
-    set +o pipefail
-
-    # Check build logs
-    check-build "$build_log"
-
     # Execute tests
-    set -e
-    run-tests
-    set +e
+    run-tests || return 1
 
     # Execute integration tests (if applicable)
 
@@ -268,6 +280,14 @@ function docker-release() {
 
 function docker-build() {
     compose-cmd ./scripts/tools.sh build-cpp
+}
+
+function docker-format() {
+    compose-cmd ./scripts/tools.sh format-project
+}
+
+function docker-lint() {
+    compose-cmd ./scripts/tools.sh lint-project
 }
 
 "$@"

@@ -51,26 +51,57 @@ git clone -b v1.2.8 https://github.com/madler/zlib.git 3rdparty/zlib
 
 ### Build with Docker (recommended)
 
-For convenience, a Docker image is provided for both MinGW and clang-cl toolchains with all necessary dependencies to build the application and related components. MinGW toolchain is used by default.
-
-Build the image of the library builder:
+Build the builder image and the library with MinGW (default):
 
 ```bash
 docker compose build builder
-```
-
-Build the library with docker. Always use our scripts:
-
-```bash
 ./scripts/tools.sh docker-build
 ```
+
+Before CMake, `docker-build` and `docker-release` check formatting, then run cpplint and Cppcheck in that order.
+These checks do not rewrite sources or require a clean checkout.
+The separate `ra2ai/run.py prepare` workflow requires a clean `ra2yrcpp` checkout (no tracked changes) before and after `docker-format`.
 
 Optional environment variables:
 
 - `RA2YRCPP_BUILDER_IMAGE`: Docker image tag of the builder (default: `shmocz/ra2yrcpp:latest`). This can be used to test local images.
 - `RA2YRPROTO_SOURCE_DIR`: Absolute path to a local `ra2yrproto` checkout (defaults to the bundled submodule at `./src/protocol/ra2yrproto`). Uncommitted changes will also be picked up.
 
+#### Optional checks and formatting
+
+Run just the checks:
+
+```bash
+./scripts/tools.sh docker-lint
+```
+
+Format tracked files in place and recheck them:
+
+```bash
+./scripts/tools.sh docker-format
+```
+
+#### File scope and fixes
+
+- Formatting applies to `CMakeLists.txt` and C/C++ files, excluding `3rdparty/`, generated `*.pb.cc` and `*.pb.h` files, and symlinks.
+- Formatting checks also cover untracked files, except for files ignored by Git. Format untracked files manually or stage them before running `docker-format`.
+- Fix cpplint and Cppcheck findings manually.
+
 ### General build instructions (for developers)
+
+Run `./scripts/tools.sh <command>`:
+
+| Docker | Local | Purpose |
+| --- | --- | --- |
+| `docker-build` | `build-cpp` | Check, build and install |
+| `docker-release` | `create-release` | Build, test and package |
+| `docker-lint` | `lint-project` | Run checks only |
+| `docker-format` | `format-project` | Format tracked files in place and recheck them |
+
+Local tools (versions from `docker/Dockerfile`):
+
+- Formatting: Git, cmake-format (`cmakelang[yaml]` 0.6.13) and clang-format 19.1.6.
+- Checks and builds: the formatting tools plus cpplint 2.0.2 and Cppcheck 2.17.1.
 
 #### Obtain protobuf
 
@@ -129,7 +160,7 @@ export CMAKE_TOOLCHAIN_FILE=toolchains/clang-cl-msvc.cmake
 ./scripts/tools.sh build-cpp
 ```
 
-the build and install directories will be performed to `cbuild/<toolchain-name>-$CMAKE_BUILD_TYPE`, under the names `build` and `pkg` respectively.
+The build and install directories are `build` and `pkg` under `cbuild/<toolchain-name>-$CMAKE_BUILD_TYPE`.
 
 ### Build using MinGW
 

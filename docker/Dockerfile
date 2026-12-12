@@ -26,7 +26,7 @@ RUN \
 
 RUN pip install -U --break-system-packages \
 	clang-format==19.1.6 \
-	cmakelang==0.6.13 \
+	cmakelang[yaml]==0.6.13 \
 	cpplint==${CPPLINT_VERSION}
 # Fix some library paths
 RUN ln -s /usr/lib/gcc/i686-w64-mingw32/*-posix/libgcc_s_dw2-1.dll \
