@@ -19,7 +19,6 @@ add_library(
   commands_builtin.cpp
   config.cpp
   errors.cpp
-  hook.cpp
   instrumentation_client.cpp
   instrumentation_service.cpp
   logging.cpp
@@ -27,8 +26,7 @@ add_library(
   process.cpp
   utility/sync.cpp
   websocket_connection.cpp
-  websocket_server.cpp
-  x86.cpp)
+  websocket_server.cpp)
 
 if(NOT PROTO_LIB)
   find_library(PROTO_LIB protobuf libprotobuf REQUIRED)
@@ -51,8 +49,6 @@ if(RA2YRCPP_BUILD_MAIN_DLL)
     yrclient STATIC
     commands_game.cpp
     commands_yr.cpp
-    dll_inject.cpp
-    hooks_yr.cpp
     is_context.cpp
     ra2/abi.cpp
     ra2/common.cpp
@@ -79,7 +75,8 @@ if(RA2YRCPP_BUILD_MAIN_DLL)
     target_link_libraries(yrclient PUBLIC ${LIB_WSOCK32} ${LIB_WS2_32})
   endif()
 
-  add_library(ra2yrcpp_dll SHARED yrclient_dll.cpp)
+  # Link the Syringe exports directly so the linker retains the hook section.
+  add_library(ra2yrcpp_dll SHARED hooks_yr.cpp yrclient_dll.cpp)
   target_sources(ra2yrcpp_dll PRIVATE version.rc)
 
   if(MINGW)

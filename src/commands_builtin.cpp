@@ -4,13 +4,10 @@
 
 #include "asio_utils.hpp"
 #include "command/is_command.hpp"
-#include "hook.hpp"
 #include "instrumentation_service.hpp"
 #include "process.hpp"
 #include "types.h"
 #include "util_string.hpp"
-
-#include <xbyak/xbyak.h>
 
 #include <cstddef>
 

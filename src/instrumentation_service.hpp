@@ -4,7 +4,6 @@
 #include "command/command_manager.hpp"
 #include "command/is_command.hpp"
 #include "constants.hpp"
-#include "hook.hpp"
 #include "process.hpp"
 #include "types.h"
 #include "utility/sync.hpp"

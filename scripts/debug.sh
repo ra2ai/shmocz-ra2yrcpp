@@ -9,9 +9,6 @@ HOMEDIR="/home/user/project"
 : ${TARGET:="localhost:12340"}
 : ${INTEGRATION_TEST_TARGET:="./pyra2yr/test_sell_mcv.py"}
 
-# Executable to be passed to wine and it's args, example:
-# EXE="$HOMEDIR/$BUILDDIR/$TOOLCHAIN/pkg/bin/test_dll_inject.exe --gtest_repeat=-1 --gtest_filter=*IServiceDLL*"
-# : ${EXE:="$HOMEDIR/$BUILDDIR/$TOOLCHAIN/pkg/bin/test_dll_inject.exe --gtest_repeat=-1 --gtest_filter=*IServiceDLL*"}
 GDB_COMMAND='gdb'
 : ${GDB_SCRIPT:="$HOMEDIR/scripts/debug.gdb"}
 
@@ -35,7 +32,7 @@ function gdb_connect() {
 
 function debug_integration_test() {
 	# get target PID
-	game_pid="$(dcmd_integration "pgrep -f 'gamemd-spawn-ra2yrcpp.exe -SPAWN'")"
+	game_pid="$(dcmd_integration "pgrep -x gamemd.exe")"
 	a="$(printf -- '-p %s %s "source "%s""' "$game_pid" "-ex" "$GDB_SCRIPT")"
 
 	# attach (and load symbols)
@@ -45,24 +42,6 @@ function debug_integration_test() {
 CARGS="-d"
 # non-debug option
 # CARGS="--abort-on-container-exit"
-
-function tmux_send_keys() {
-	: ${TMUX_TARGET="yr:0.1"}
-	tmux send-keys -t "$TMUX_TARGET" "$@"
-}
-
-function debug_integration() {
-	python ./scripts/run-gamemd.py \
-		-b $BUILDDIR/test_instances \
-		-B $BUILDDIR/mingw-w64-i686-Release/pkg/bin \
-		-S maingame/gamemd-spawn-n.exe \
-		run-docker-instance \
-		-e pyra2yr/test_sell_mcv.py &
-	sleep 5
-	tmux_send_keys C-c
-	tmux_send_keys "CMAKE_TOOLCHAIN_FILE=$CMAKE_TOOLCHAIN_FILE CMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE DEBUG_FN=debug_integration_test ./scripts/debug.sh" C-m
-	wait
-}
 
 function debug_testcase() {
 	WINE_CMD="wine"

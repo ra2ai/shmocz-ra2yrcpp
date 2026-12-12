@@ -16,8 +16,6 @@ constexpr unsigned int MAX_MESSAGE_LENGTH = 1e7;
 // appear in target queue
 constexpr duration_t POLL_BLOCKING_TIMEOUT = 2.5s;
 constexpr char SERVER_ADDRESS[] = "127.0.0.1";
-constexpr char DLL_NAME[] = "libra2yrcpp.dll";
-constexpr char INIT_NAME[] = "init_iservice";
 constexpr unsigned int EVENT_BUFFER_SIZE = 600;
 constexpr unsigned int RESULT_QUEUE_SIZE = 32U;
 constexpr duration_t COMMAND_RESULTS_ACQUIRE_TIMEOUT = 5.0s;

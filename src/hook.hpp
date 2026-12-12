@@ -2,12 +2,6 @@
 
 #include "types.h"
 
-#include <xbyak/xbyak.h>
-
-#include <cstddef>
-#undef ERROR
-#undef OK
-
 namespace hook {
 
 #pragma pack(push, 16)
@@ -19,26 +13,6 @@ struct alignas(16) HookEntry {
 };
 
 #pragma pack(pop)
-
-using hook_fn = u32 __cdecl (*)(X86Regs*);
-
-/// In Syringe hook format, the overwritten instruction is executed after hook.
-/// NB: We don't need to obey syringe prologue rigorously. As long export the
-/// hook functions in Syringe compatible format, and ensure that REGISTER
-/// argument is passed correctly, we should be fine. Only when ra2yrcpp is
-/// executed without Syringe (e.g.) with custom loader code, the internal
-/// prologue format should be used.
-struct SyringeHook : Xbyak::CodeGenerator {
-  SyringeHook(addr_t target, addr_t hook_function, std::size_t code_length);
-};
-
-class Hook {
- public:
-  Hook(HookEntry h, hook_fn fn);
-
- private:
-  SyringeHook trampoline_;
-};
 
 }  // namespace hook
 

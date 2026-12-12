@@ -15,13 +15,6 @@ FetchContent_MakeAvailable(googletest)
 
 include_directories(../src)
 
-set(YRCLIENT_LIB yrclient)
-# MinGW exports everything automatically, so we can link to DLL for better
-# performance
-if(MINGW)
-  set(YRCLIENT_LIB ra2yrcpp_dll)
-endif()
-
 set(NATIVE_TARGETS "")
 
 function(new_make_test)
@@ -32,26 +25,6 @@ function(new_make_test)
   install(TARGETS "${MY_FN_NAME}" RUNTIME)
   list(APPEND NATIVE_TARGETS "${MY_FN_NAME}")
 endfunction()
-
-if(RA2YRCPP_BUILD_MAIN_DLL)
-  new_make_test(
-    NAME test_process
-    SRC test_process.cpp
-    LIB ${YRCLIENT_LIB})
-
-  new_make_test(
-    NAME test_hooks
-    SRC test_hooks.cpp
-    LIB ${YRCLIENT_LIB} fmt::fmt)
-
-  add_executable(dummy_program dummy_program.cpp)
-  install(TARGETS dummy_program RUNTIME)
-
-  new_make_test(
-    NAME test_dll_inject
-    SRC test_dll_inject.cpp
-    LIB ${YRCLIENT_LIB} fmt::fmt)
-endif()
 
 # Tests that don't depend on the main DLL
 add_library(common_multi STATIC common_multi.cpp)
