@@ -4,7 +4,7 @@ Library for interacting with Red Alert 2 Yuri's Revenge game process with protob
 
 ## Usage
 
-Download the [latest release](https://github.com/shmocz/ra2yrcpp/releases/download/latest/ra2yrcpp.zip), copy `libra2yrcpp.dll` to same folder as `gamemd.exe` or `gamemd-spawn.exe`. Create configuration file named `ra2yrcpp.json` in that same folder, for example:
+Download the [latest release](https://github.com/shmocz/ra2yrcpp/releases/download/latest/ra2yrcpp.zip) and copy `libra2yrcpp.dll` and `zlib1.dll` next to `gamemd.exe`. Create `ra2yrcpp.json` in that folder, for example:
 
 ```json
 {
@@ -14,45 +14,18 @@ Download the [latest release](https://github.com/shmocz/ra2yrcpp/releases/downlo
 }
 ```
 
-### Method 1: Syringe + yrpp-spawner
+### Syringe + yrpp-spawner
 
-This is the recommended way to use existing game files from [CnCNet YR client package](https://github.com/CnCNet/cncnet-yr-client-package).
+Use Syringe to load yrpp-spawner, Phobos, Ares and ra2yrcpp from the game folder.
 
 > [!NOTE]
-> Syringe expects one space character after the executable name, hence the backtick.
+> Syringe expects a trailing space inside the executable argument.
 
 Run the game:
 
 ```bash
-Syringe.exe gamemd.exe\  -SPAWN -CD -LOG
+Syringe.exe "gamemd.exe " -SPAWN -CD -LOG
 ```
-
-### Method 2: Syringe + legacy spawner
-
-(TODO. In theory Syringe should also work with `gamemd-spawn.exe` without patching)
-
-### Method 3: Legacy spawner
-
-Get sources from [here](https://github.com/shmocz/ra2yrcpp/archive/refs/tags/latest.zip), or use git (use `--depth 1` if you want just the latest commit):
-
-```
-git clone --recurse-submodules https://github.com/shmocz/ra2yrcpp.git
-```
-
-Download the [latest release](https://github.com/shmocz/ra2yrcpp/releases/download/latest/ra2yrcpp.zip) and extract the contents to folder of your choice, e.g. `ra2yrcpp`. Download [spawner](https://github.com/CnCNet/yr-patches/releases/download/latest/yr-patches.zip) and patch it:
-
-```
-python ./scripts/patch_gamemd.py \
-  --auto-patch \
-  --build-dir ra2yrcpp \
-  --input yr-patches/release/cncnet/gamemd-spawn.exe \
-  --output ra2yrcpp/gamemd-spawn-ra2yrcpp.exe
-```
-
-> **Warning**
-> You cannot use the modified spawner in any online games played over CnCNet. Not only is this against their ToS, but the ra2yrcpp-specific spawner is incompatible with the standard version.
-
-Copy `ra2yrcpp/libra2yrcpp.dll` and `ra2yrcpp/gamemd-spawn-ra2yrcpp.exe` to the CnCNet installation folder. If you wish to launch the game via official CnCNet client, then overwrite the original `gamemd-spawn.exe` with the patched spawner.
 
 ## Building
 
@@ -208,7 +181,6 @@ This can happen if ra2yrcpp cannot load zlib DLL. Ensure that `zlib1.dll` is pla
 Anti-cheat mechanism tends to cause this. Use the non-hardened version of the spawner:
 
 - The [yrpp-spawner](https://github.com/CnCNet/yrpp-spawner/releases) (not the "CnCNetYR" version)
-- The [legacy spawner](https://github.com/CnCNet/yr-patches/releases/tag/latest).
 
 ### Cannot attach debugger when using Syringe
 

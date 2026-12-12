@@ -45,10 +45,9 @@ RUN wine64 wineboot --init && \
     while pgrep wineserver > /dev/null; do sleep 1; done
 
 RUN --mount=type=cache,target=/var/cache/apt \
-    apt-get install -y --no-install-recommends python3 python3-pip && \
+    apt-get install -y --no-install-recommends python3 && \
     apt-get clean -y && \
-    rm -rf /var/lib/apt/lists/* && \
-    pip install --break-system-packages -U iced-x86
+    rm -rf /var/lib/apt/lists/*
 
 # Remove unused stuff
 RUN rm -rf /opt/msvc/VC/Tools/MSVC/*/lib/{arm,arm64,arm64ec} \

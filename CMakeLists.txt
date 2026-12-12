@@ -95,7 +95,6 @@ add_subdirectory(3rdparty/fmt)
 if(RA2YRCPP_BUILD_MAIN_DLL)
   include_directories(SYSTEM 3rdparty/YRpp)
   add_subdirectory(3rdparty/YRpp)
-  add_subdirectory(src/addscn)
   target_compile_options(YRpp INTERFACE -Wno-pragmas -Wno-return-type
                                         -Wno-inconsistent-missing-override)
 endif()
