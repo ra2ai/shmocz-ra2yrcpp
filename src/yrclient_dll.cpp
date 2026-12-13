@@ -1,31 +1,14 @@
 #include "constants.hpp"
 #include "game_exit.hpp"
 #include "logging.hpp"
-
-#include <cstring>
+#include "win32/windows_utils.hpp"
 
 #include <string>
-#include <string_view>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-
-namespace {
-
-bool is_current_process_name(const char* expected) {
-  char buf[MAX_PATH] = {0};
-  const DWORD len = GetModuleFileNameA(nullptr, buf, sizeof(buf));
-  if (len == 0 || len >= sizeof(buf)) {
-    return false;
-  }
-  const auto sep = std::string_view(buf, len).find_last_of("\\/");
-  const char* base = sep == std::string_view::npos ? buf : buf + sep + 1;
-  return _stricmp(base, expected) == 0;
-}
-
-}  // namespace
 
 // cppcheck-suppress unusedFunction
 extern "C" __declspec(dllexport) void __stdcall exit_game(HWND, HINSTANCE,
@@ -45,7 +28,7 @@ int __stdcall DllMain(HANDLE hInstance, DWORD dwReason, LPVOID v) {
   (void)hInstance;
   (void)v;
   if (dwReason == DLL_PROCESS_ATTACH) {
-    if (!is_current_process_name("rundll32.exe")) {
+    if (!windows_utils::is_current_process_name("rundll32.exe")) {
       (void)ra2yrcpp::logging::set_output_handle(cfg::LOG_FILE_NAME);
     }
   } else if (dwReason == DLL_PROCESS_DETACH) {
