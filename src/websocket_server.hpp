@@ -61,7 +61,7 @@ class WebsocketServer {
   void shutdown();
   /// Send a reply for a previously received message. Must be used within
   /// io_service's thread.
-  void send_response(connection_hdl h, WSReply* msg);
+  void send_response(connection_hdl h, const WSReply* msg);
 
   /// Add a recently accepted connection to internal connection list.
   void add_connection(connection_hdl h);

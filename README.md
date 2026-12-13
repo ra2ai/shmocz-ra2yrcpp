@@ -91,7 +91,7 @@ Pick a toolchain of your choice, release type and the build script:
 
 ```bash
 export CMAKE_TOOLCHAIN_FILE=<toolchain-path>
-export CMAKE_RELEASE_TYPE=Release
+export CMAKE_BUILD_TYPE=Release
 ./scripts/tools.sh build-cpp
 ```
 
@@ -129,7 +129,7 @@ export CMAKE_TOOLCHAIN_FILE=toolchains/clang-cl-msvc.cmake
 ./scripts/tools.sh build-cpp
 ```
 
-the build and install directories will be performed to `cbuild/<toolchain-name>-$CMAKE_RELEASE_TYPE`, under the names `build` and `pkg` respectively.
+the build and install directories will be performed to `cbuild/<toolchain-name>-$CMAKE_BUILD_TYPE`, under the names `build` and `pkg` respectively.
 
 ### Build using MinGW
 
