@@ -200,8 +200,9 @@ auto produce_order() {
       ra2yrproto::ra2yr::Event E;
       E.set_event_type(ra2yrproto::ra2yr::NETWORK_EVENT_Produce);
       auto* P = E.mutable_production();
-      P->set_heap_id(args.object_type().array_index());
-      P->set_rtti_id(static_cast<i32>(args.object_type().type()));
+      P->set_heap_id(tc->array_index());
+      P->set_rtti_id(static_cast<i32>(tc->type()));
+      P->set_is_naval(tc->naval());
       (void)ctx->add_event(E);
     });
   });

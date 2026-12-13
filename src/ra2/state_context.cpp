@@ -66,13 +66,19 @@ const EventEntry StateContext::add_event(const ra2yrproto::ra2yr::Event& ev,
 
   const auto ts = abi_->timeGetTime();
   if (ev.has_production()) {
-    auto& e = ev.production();
-    if (ra2::find_type_class(
-            s_->mutable_initial_game_state()->mutable_object_types(),
-            static_cast<ra2yrproto::ra2yr::AbstractType>(e.rtti_id()),
-            e.heap_id()) == nullptr) {
+    const auto& e = ev.production();
+    const auto* tc = ra2::find_type_class(
+        s_->mutable_initial_game_state()->mutable_object_types(),
+        static_cast<ra2yrproto::ra2yr::AbstractType>(e.rtti_id()), e.heap_id());
+    if (tc == nullptr) {
       throw std::runtime_error(
           fmt::format("invalid id: RTTI={},heap={}", e.rtti_id(), e.heap_id()));
+    }
+    if (e.is_naval() != tc->naval()) {
+      throw std::runtime_error(fmt::format(
+          "invalid is_naval: RTTI={},heap={},is_naval={},expected={}",
+          e.rtti_id(), e.heap_id(), e.is_naval(),
+          static_cast<int>(tc->naval())));
     }
     E.Data.Production = {.RTTI_ID = e.rtti_id(),
                          .Heap_ID = e.heap_id(),
@@ -231,6 +237,7 @@ void StateContext::place_building(const ra2yrproto::ra2yr::House& H,
   auto* P = E.mutable_place();
   P->set_rtti_type(T.type());
   P->set_heap_id(T.array_index());
+  P->set_is_naval(T.naval());
   P->mutable_location()->CopyFrom(C);
   E.set_house_index(H.array_index());
   (void)add_event(E);

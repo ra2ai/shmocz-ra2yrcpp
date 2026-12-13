@@ -43,7 +43,7 @@ class StateContext {
   /// @return The resulting event added to the OutList
   /// @exception std::runtime_error if:
   /// - filter_duplicates is true and existing event was found
-  /// - type is PRODUCE and no suitable type class was found
+  /// - the production payload has an invalid type ID or an inconsistent naval flag
   /// - AddEvent returns false
   const EventEntry add_event(const ra2yrproto::ra2yr::Event& ev,
                              u32 frame_delay = 0U, bool spoof = false,
