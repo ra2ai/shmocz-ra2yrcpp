@@ -7,7 +7,6 @@
 #undef ERROR
 #include "ra2yrproto/ra2yr.pb.h"
 
-#include "logging.hpp"
 #include "ra2/state_parser.hpp"
 #include "ra2/yrpp_export.hpp"
 #include "types.h"
@@ -19,8 +18,6 @@
 
 #include <algorithm>
 #include <functional>
-#include <string>
-#include <tuple>
 
 namespace gpb = google::protobuf;
 
@@ -36,17 +33,7 @@ static const T* find_entry(const gpb::RepeatedPtrField<T>& E,
 StateContext::StateContext(abi_t* abi, storage_t* s) : abi_(abi), s_(s) {}
 
 const EventEntry StateContext::add_event(const ra2yrproto::ra2yr::Event& ev,
-                                         u32 frame_delay, bool spoof,
-                                         bool filter_duplicates) {
-  if (filter_duplicates) {
-    const auto [me, name] = find_event(ev);
-    dprintf("adding event {}", ev.ShortDebugString());
-    if (me.e != nullptr) {
-      throw std::runtime_error(fmt::format("event already exists in {}, src={}",
-                                           name, ev.ShortDebugString()));
-    }
-  }
-
+                                         u32 frame_delay, bool spoof) {
   int frame = Unsorted::CurrentFrame + static_cast<int>(frame_delay);
   auto house_index = static_cast<char>(
       spoof ? ev.house_index() : HouseClass::CurrentPlayer->ArrayIndex);
@@ -181,33 +168,6 @@ StateContext::tc_cache_t& StateContext::tc_cache() {
     }
   }
   return tc_cache_;
-}
-
-const std::tuple<EventEntry, std::string> StateContext::find_event(
-    const ra2yrproto::ra2yr::Event& query) {
-  EventClass E(static_cast<EventType>(query.event_type()), false,
-               static_cast<char>(query.house_index()), query.frame());
-  if (query.event_type() ==
-      ra2yrproto::ra2yr::NetworkEvent::NETWORK_EVENT_SellCell) {
-    E.Type = EventType::SELLCELL;
-    E.Data.SellCell.Cell = ra2::coord_to_cell(query.sell_cell().cell());
-  }
-
-  EventEntry r{};
-  r = EventListUtil::find(EventListType::OUT_LIST, E);
-  if (r.e != nullptr) {
-    return std::make_tuple(r, "OutList");
-  }
-  r = EventListUtil::find(EventListType::DO_LIST, E);
-  if (r.e != nullptr) {
-    return std::make_tuple(r, "DoList");
-  }
-
-  r = EventListUtil::find(EventListType::MEGAMISSION_LIST, E);
-  if (r.e != nullptr) {
-    return std::make_tuple(r, "MegaMissionList");
-  }
-  return std::make_tuple(r, "");
 }
 
 const ra2yrproto::ra2yr::Factory* StateContext::find_factory(

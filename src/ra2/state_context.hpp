@@ -9,8 +9,6 @@
 
 #include <functional>
 #include <map>
-#include <string>
-#include <tuple>
 
 namespace ra2 {
 
@@ -38,16 +36,12 @@ class StateContext {
   /// current frame
   /// @param spoof marks this event's House index to be spoofed. This requires
   /// additional patches to spawner.
-  /// @param filter_duplicates throw exception if event of same type and
-  /// house is found from any event list
   /// @return The resulting event added to the OutList
   /// @exception std::runtime_error if:
-  /// - filter_duplicates is true and existing event was found
   /// - the production payload has an invalid type ID or an inconsistent naval flag
   /// - AddEvent returns false
   const EventEntry add_event(const ra2yrproto::ra2yr::Event& ev,
-                             u32 frame_delay = 0U, bool spoof = false,
-                             bool filter_duplicates = true);
+                             u32 frame_delay = 0U, bool spoof = false);
 
   /// Retrieve ObjectTypeClass via pointer_self value.
   /// @param address value to be searched for
@@ -55,13 +49,6 @@ class StateContext {
   /// @exception std::runtime_error if not found
   const ra2yrproto::ra2yr::ObjectTypeClass* get_type_class(
       std::uintptr_t address);
-
-  /// Find event with matching type and house index from all event lists.
-  /// @param query event to be matched against
-  /// @return the event entry and list name
-  /// @exception
-  const std::tuple<EventEntry, std::string> find_event(
-      const ra2yrproto::ra2yr::Event& query);
 
   const ra2yrproto::ra2yr::Object* get_object(
       std::function<bool(const ra2yrproto::ra2yr::Object&)> pred);

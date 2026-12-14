@@ -10,8 +10,6 @@ struct EventEntry {
   int index;
 };
 
-enum EventListType : int { OUT_LIST = 1, DO_LIST = 2, MEGAMISSION_LIST = 3 };
-
 struct EventListCtx {
   int count;
   int head;
@@ -24,18 +22,6 @@ struct EventListCtx {
   static EventListCtx from_eventlist(EListT* E) {
     return {E->Count, E->Head,    E->Tail,
             E->List,  E->Timings, (sizeof(E->List) / sizeof(*E->List))};
-  }
-
-  static EventListCtx out_list() {
-    return from_eventlist(&EventClass::OutList.get());
-  }
-
-  static EventListCtx do_list() {
-    return from_eventlist(&EventClass::DoList.get());
-  }
-
-  static EventListCtx megamission_list() {
-    return from_eventlist(&EventClass::MegaMissionList.get());
   }
 };
 
@@ -60,10 +46,6 @@ struct EventListUtil {
     auto C = EventListCtx::from_eventlist(list);
     return elist_apply(&C, fn);
   }
-
-  static EventListCtx from_eventlist(EventListType t);
-
-  static EventEntry find(EventListType t, const EventClass& E);
 };
 
 };  // namespace ra2
