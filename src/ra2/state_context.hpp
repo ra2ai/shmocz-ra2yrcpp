@@ -30,18 +30,16 @@ class StateContext {
  public:
   StateContext(abi_t* abi, storage_t* s);
 
-  /// Add event to OutList.
-  /// @param ev
+  /// Add an event to OutList as the current player.
+  /// @param ev The event to enqueue. Its house_index is ignored.
   /// @param frame_delay how many frames to delay the execution relative to
   /// current frame
-  /// @param spoof marks this event's House index to be spoofed. This requires
-  /// additional patches to spawner.
   /// @return The resulting event added to the OutList
   /// @exception std::runtime_error if:
   /// - the production payload has an invalid type ID or an inconsistent naval flag
   /// - AddEvent returns false
   const EventEntry add_event(const ra2yrproto::ra2yr::Event& ev,
-                             u32 frame_delay = 0U, bool spoof = false);
+                             u32 frame_delay = 0U);
 
   /// Retrieve ObjectTypeClass via pointer_self value.
   /// @param address value to be searched for

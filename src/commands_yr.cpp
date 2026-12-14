@@ -145,8 +145,8 @@ auto add_event() {
     auto* cmd = Q->c;
 
     get_gameloop_command(Q, [args, cmd](auto* it) {
-      auto E = it->get_state_context()->add_event(
-          args.event(), args.frame_delay(), args.spoof());
+      auto E =
+          it->get_state_context()->add_event(args.event(), args.frame_delay());
 
       auto r = message_result<ra2yrproto::commands::AddEvent>(cmd);
       auto* ev = r.mutable_event();

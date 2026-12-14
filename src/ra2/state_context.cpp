@@ -33,10 +33,8 @@ static const T* find_entry(const gpb::RepeatedPtrField<T>& E,
 StateContext::StateContext(abi_t* abi, storage_t* s) : abi_(abi), s_(s) {}
 
 const EventEntry StateContext::add_event(const ra2yrproto::ra2yr::Event& ev,
-                                         u32 frame_delay, bool spoof) {
+                                         u32 frame_delay) {
   int frame = Unsorted::CurrentFrame + static_cast<int>(frame_delay);
-  auto house_index = static_cast<char>(
-      spoof ? ev.house_index() : HouseClass::CurrentPlayer->ArrayIndex);
   // This is how the frame is computed for protocol zero.
   if (frame_delay == 0) {
     const int& fsr = Game::Network::FrameSendRate;
@@ -44,10 +42,9 @@ const EventEntry StateContext::add_event(const ra2yrproto::ra2yr::Event& ev,
         (((fsr + Unsorted::CurrentFrame - 1 + Game::Network::MaxAhead) / fsr) *
          fsr);
   }
-  // Set the frame to negative value to indicate that house index and
-  // frame number should be spoofed
-  frame = frame * (spoof ? -1 : 1);
 
+  const auto house_index =
+      static_cast<char>(HouseClass::CurrentPlayer->ArrayIndex);
   EventClass E(static_cast<EventType>(ev.event_type()), false, house_index,
                static_cast<u32>(frame));
 
