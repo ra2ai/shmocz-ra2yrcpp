@@ -1069,6 +1069,7 @@ void ra2::parse_RulesClass(ra2yrproto::ra2yr::GameState* G) {
 
   dst->set_harvester_load_rate(D->HarvesterLoadRate);
   dst->set_harvester_dump_rate(D->HarvesterDumpRate);
+  dst->set_maximum_queued_objects(D->MaximumQueuedObjects);
 }
 
 ra2yrproto::ra2yr::ObjectTypeClass* ra2::find_type_class(
