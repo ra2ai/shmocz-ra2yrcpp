@@ -645,6 +645,9 @@ void EventParser::parse() {
       Deploy();
       break;
     case EventType::PRODUCE:
+    case EventType::SUSPEND:
+    case EventType::ABANDON:
+    case EventType::ABANDON_ALL:
       Production();
       break;
     case EventType::PLACE:
